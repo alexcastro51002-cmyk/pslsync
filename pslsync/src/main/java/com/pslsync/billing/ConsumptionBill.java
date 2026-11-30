@@ -164,4 +164,22 @@ public class ConsumptionBill {
 	public Instant getCreatedAt() {
 		return createdAt;
 	}
+
+	public boolean esPagableCon(UUID serviceAccountId, BigDecimal monto) {
+		return perteneceALaCuenta(serviceAccountId)
+			&& tieneEstadoPagable()
+			&& coincideConImporteAdeudado(monto);
+	}
+
+	private boolean perteneceALaCuenta(UUID serviceAccountId) {
+		return serviceAccountId != null && this.serviceAccountId.equals(serviceAccountId);
+	}
+
+	private boolean tieneEstadoPagable() {
+		return this.status == BillStatus.PENDING || this.status == BillStatus.OVERDUE;
+	}
+
+	private boolean coincideConImporteAdeudado(BigDecimal monto) {
+		return monto != null && this.amountDue.compareTo(monto) == 0;
+	}
 }
