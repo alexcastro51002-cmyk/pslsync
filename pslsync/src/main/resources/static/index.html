@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PSLSync — Pago de Servicio de Luz</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #dce3ea;
+      --border-strong: #c2ccd6;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --primary: #0f5c4d;
+      --primary-hover: #0b473b;
+      --primary-soft: #e8f3f0;
+      --primary-border: #8ec5b8;
+      --success-text: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warn-text: #b45309;
+      --warn-bg: #fef3c7;
+      --warn-border: #fde68a;
+      --error-text: #b91c1c;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.04);
+      --radius-card: 14px;
+      --radius-control: 10px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+    }
+
+    html {
+      color-scheme: light;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--text);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .flow-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+    }
+
+    .flow-step.is-active {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    .flow-step.is-done {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    /* Upper 2-column grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 24px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* Search panel */
+    .field-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-soft);
+      pointer-events: none;
+      display: inline-flex;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-control);
+      caret-color: var(--primary);
+      transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+
+    .text-input.with-icon {
+      padding-left: 38px;
+    }
+
+    .text-input::placeholder {
+      color: var(--text-soft);
+      font-family: var(--font-sans);
+    }
+
+    .text-input:focus-visible,
+    .account-card:focus-visible,
+    .btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .text-input:focus-visible {
+      border-color: var(--primary);
+    }
+
+    .field-hint {
+      margin: 8px 0 0;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .search-status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-control);
+      font-size: 0.8125rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .search-status.is-error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    /* Results list */
+    .results-list {
+      display: grid;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .account-card {
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      display: grid;
+      gap: 8px;
+      transition: border-color 150ms ease-out, background-color 150ms ease-out, transform 150ms ease-out;
+    }
+
+    .account-card:hover {
+      border-color: var(--primary-border);
+      background: #ffffff;
+    }
+
+    .account-card.is-selected {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .account-card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .service-number {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .customer-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .account-address {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .account-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .mono-inline {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-active {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border-color: var(--success-border);
+    }
+
+    .badge-inactive {
+      background: var(--error-bg);
+      color: var(--error-text);
+      border-color: var(--error-border);
+    }
+
+    .badge-pending {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .badge-overdue {
+      background: var(--error-bg);
+      color: var(--error-text);
+      border-color: var(--error-border);
+    }
+
+    .badge-paid {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border-color: var(--success-border);
+    }
+
+    .empty-state {
+      padding: 24px 16px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Lower detail zone */
+    .detail-zone {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+      transition: opacity 180ms ease-out;
+    }
+
+    .detail-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      padding: 28px 16px;
+      color: var(--text-muted);
+    }
+
+    .detail-placeholder strong {
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .detail-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .detail-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .detail-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.9fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .amount-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+    }
+
+    .amount-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--primary-hover);
+    }
+
+    .amount-value {
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--primary);
+    }
+
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin: 0;
+    }
+
+    .data-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .data-item dt {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-bottom: 2px;
+    }
+
+    .data-item dd {
+      margin: 0;
+      font-size: 0.925rem;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .data-item dd.is-mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Payment section */
+    .payment-box {
+      padding: 20px;
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .payment-box h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .payment-note {
+      margin: 0 0 16px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .card-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .card-preview {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-validation {
+      margin: 8px 0 0;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      min-height: 1.25em;
+    }
+
+    .card-validation.is-valid {
+      color: var(--success-text);
+    }
+
+    .card-validation.is-invalid {
+      color: var(--error-text);
+    }
+
+    .alert {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-control);
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .alert-error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .alert-warning {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .alert-info {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary-hover);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--radius-control);
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, opacity 150ms ease-out;
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 16px;
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+    }
+
+    /* Receipt view */
+    .receipt-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    .receipt-banner-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .receipt-banner h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--success-text);
+    }
+
+    .receipt-banner p {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: #166534;
+    }
+
+    .receipt-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .workspace-grid,
+      .detail-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .app-shell {
+        padding: 16px 14px 36px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      .topbar,
+      .workspace-grid,
+      .receipt-actions {
+        display: none !important;
+      }
+
+      .detail-zone {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>PSLSync — Pagar servicio de luz</h1>
+          <p>Consulta de cuenta, detalle de consumo y pago con comprobante inmediato</p>
+        </div>
+      </div>
+
+      <ol class="flow-steps" aria-label="Progreso del pago">
+        <li id="stepSearch" class="flow-step is-active">1. Buscar cuenta</li>
+        <li id="stepConsumption" class="flow-step">2. Revisar consumo</li>
+        <li id="stepReceipt" class="flow-step">3. Recibo de pago</li>
+      </ol>
+    </header>
+
+    <main>
+      <section class="workspace-grid" aria-label="Búsqueda y selección de cuenta de servicio">
+        <div id="searchPanel" class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Buscar servicio</h2>
+          </div>
+
+          <label for="serviceNumberInput" class="field-label">Número de servicio</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="M21 21l-4.35-4.35"></path>
+              </svg>
+            </span>
+            <input
+              id="serviceNumberInput"
+              class="text-input with-icon"
+              type="search"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Ej. 408120001901"
+              aria-describedby="searchHint searchStatus"
+            >
+          </div>
+          <p id="searchHint" class="field-hint">
+            Escribe el prefijo del número de servicio; los resultados se actualizan automáticamente.
+          </p>
+          <div id="searchStatus" class="search-status" role="status" aria-live="polite">
+            Ingresa al menos un carácter para buscar cuentas de servicio.
+          </div>
+        </div>
+
+        <div id="resultsPanel" class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Cuentas encontradas</h2>
+            <span id="resultsCount" class="count-pill">0 cuentas</span>
+          </div>
+          <div id="resultsList" class="results-list" aria-live="polite">
+            <div class="empty-state">
+              Las cuentas coincidentes aparecerán aquí en cuanto escribas un número de servicio.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="detailZone" class="detail-zone" aria-live="polite">
+        <div class="detail-placeholder">
+          <strong>Selecciona una cuenta de servicio</strong>
+          <span>El detalle del consumo eléctrico, el formulario de pago y tu recibo aparecerán en esta sección.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var SEARCH_DEBOUNCE_MS = 200;
+
+      var state = {
+        searchTimer: null,
+        searchController: null,
+        consumptionController: null,
+        accounts: [],
+        selectedAccount: null,
+        currentBill: null,
+        isSubmitting: false
+      };
+
+      var serviceNumberInput = document.getElementById('serviceNumberInput');
+      var searchStatus = document.getElementById('searchStatus');
+      var resultsCount = document.getElementById('resultsCount');
+      var resultsList = document.getElementById('resultsList');
+      var detailZone = document.getElementById('detailZone');
+      var stepSearch = document.getElementById('stepSearch');
+      var stepConsumption = document.getElementById('stepConsumption');
+      var stepReceipt = document.getElementById('stepReceipt');
+
+      var currencyFormatter = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      var numberFormatter = new Intl.NumberFormat('es-MX', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      var rateFormatter = new Intl.NumberFormat('es-MX', {
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 4
+      });
+
+      var dateFormatter = new Intl.DateTimeFormat('es-MX', {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit'
+      });
+
+      var dateTimeFormatter = new Intl.DateTimeFormat('es-MX', {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+
+      function createEl(tag, options) {
+        var el = document.createElement(tag);
+        if (!options) {
+          return el;
+        }
+        if (options.className) {
+          el.className = options.className;
+        }
+        if (options.text !== undefined) {
+          el.textContent = String(options.text);
+        }
+        if (options.attrs) {
+          Object.keys(options.attrs).forEach(function (key) {
+            el.setAttribute(key, options.attrs[key]);
+          });
+        }
+        return el;
+      }
+
+      function clearElement(el) {
+        while (el.firstChild) {
+          el.removeChild(el.firstChild);
+        }
+      }
+
+      function formatCurrency(value) {
+        var num = Number(value);
+        return Number.isFinite(num) ? currencyFormatter.format(num) : String(value);
+      }
+
+      function formatKwh(value) {
+        var num = Number(value);
+        return Number.isFinite(num) ? numberFormatter.format(num) + ' kWh' : String(value);
+      }
+
+      function formatRate(value) {
+        var num = Number(value);
+        return Number.isFinite(num) ? '$' + rateFormatter.format(num) + ' / kWh' : String(value);
+      }
+
+      function formatLocalDate(isoDate) {
+        if (!isoDate || typeof isoDate !== 'string') {
+          return '—';
+        }
+        var parts = isoDate.split('-');
+        if (parts.length !== 3) {
+          return isoDate;
+        }
+        var year = Number(parts[0]);
+        var month = Number(parts[1]) - 1;
+        var day = Number(parts[2]);
+        var date = new Date(year, month, day);
+        return Number.isNaN(date.getTime()) ? isoDate : dateFormatter.format(date);
+      }
+
+      function formatIssuedAt(isoTimestamp) {
+        if (!isoTimestamp) {
+          return '—';
+        }
+        var date = new Date(isoTimestamp);
+        return Number.isNaN(date.getTime()) ? String(isoTimestamp) : dateTimeFormatter.format(date);
+      }
+
+      function sanitizeCardDigits(raw) {
+        return String(raw || '').replace(/\D/g, '').slice(0, 16);
+      }
+
+      function formatCardDisplay(raw) {
+        var digits = sanitizeCardDigits(raw);
+        return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+      }
+
+      function isValidLuhn(digits) {
+        if (!/^\d+$/.test(digits)) {
+          return false;
+        }
+        var sum = 0;
+        var shouldDouble = false;
+        for (var i = digits.length - 1; i >= 0; i--) {
+          var digit = digits.charCodeAt(i) - 48;
+          if (shouldDouble) {
+            digit *= 2;
+            if (digit > 9) {
+              digit -= 9;
+            }
+          }
+          sum += digit;
+          shouldDouble = !shouldDouble;
+        }
+        return sum % 10 === 0;
+      }
+
+      function detectCardBrand(digits) {
+        if (/^4/.test(digits)) {
+          return 'VISA';
+        }
+        if (/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d{2}|27[01]\d|2720)/.test(digits)) {
+          return 'MASTERCARD';
+        }
+        if (/^(6011|65|64[4-9]|622(12[6-9]|1[3-9]\d|[2-8]\d{2}|9[01]\d|92[0-5]))/.test(digits)) {
+          return 'DISCOVER';
+        }
+        if (/^35(2[89]|[3-8]\d)/.test(digits)) {
+          return 'JCB';
+        }
+        return 'TARJETA';
+      }
+
+      function validateCardNumber(raw) {
+        var digits = sanitizeCardDigits(raw);
+        if (digits.length === 0) {
+          return {
+            valid: false,
+            digitsCount: 0,
+            reason: 'Ingresa los 16 dígitos de la tarjeta.',
+            cardBrand: '',
+            cardLast4: ''
+          };
+        }
+        var brand = detectCardBrand(digits);
+        var last4 = digits.length >= 4 ? digits.slice(-4) : '';
+        if (digits.length !== 16) {
+          return {
+            valid: false,
+            digitsCount: digits.length,
+            reason: 'La tarjeta debe tener exactamente 16 dígitos (' + digits.length + '/16).',
+            cardBrand: brand,
+            cardLast4: last4
+          };
+        }
+        if (!isValidLuhn(digits)) {
+          return {
+            valid: false,
+            digitsCount: 16,
+            reason: 'El número de tarjeta no supera la validación Luhn.',
+            cardBrand: brand,
+            cardLast4: last4
+          };
+        }
+        return {
+          valid: true,
+          digitsCount: 16,
+          reason: 'Tarjeta válida (' + brand + ' **** ' + last4 + ').',
+          cardBrand: brand,
+          cardLast4: last4
+        };
+      }
+
+      function buildPaymentPayload(account, bill, cardBrand, cardLast4) {
+        return {
+          billId: bill.billId,
+          serviceAccountId: account.serviceAccountId,
+          amountPaid: bill.amountDue,
+          cardLast4: cardLast4,
+          cardBrand: cardBrand,
+          customerName: account.customerFullName,
+          serviceNumber: account.serviceNumber,
+          billingPeriod: bill.billingPeriod,
+          consumedKwh: bill.consumedKwh
+        };
+      }
+
+      function updateFlowStep(stage) {
+        stepSearch.className = 'flow-step';
+        stepConsumption.className = 'flow-step';
+        stepReceipt.className = 'flow-step';
+
+        if (stage === 'search') {
+          stepSearch.classList.add('is-active');
+        } else if (stage === 'consumption') {
+          stepSearch.classList.add('is-done');
+          stepConsumption.classList.add('is-active');
+        } else if (stage === 'receipt') {
+          stepSearch.classList.add('is-done');
+          stepConsumption.classList.add('is-done');
+          stepReceipt.classList.add('is-active');
+        }
+      }
+
+      function setSearchStatus(message, isError) {
+        searchStatus.textContent = message;
+        searchStatus.className = isError ? 'search-status is-error' : 'search-status';
+      }
+
+      function renderResults(accounts, query) {
+        clearElement(resultsList);
+        var total = Array.isArray(accounts) ? accounts.length : 0;
+        resultsCount.textContent = total === 1 ? '1 cuenta' : total + ' cuentas';
+
+        if (!query) {
+          resultsList.appendChild(createEl('div', {
+            className: 'empty-state',
+            text: 'Las cuentas coincidentes aparecerán aquí en cuanto escribas un número de servicio.'
+          }));
+          return;
+        }
+
+        if (total === 0) {
+          resultsList.appendChild(createEl('div', {
+            className: 'empty-state',
+            text: 'No se encontraron cuentas cuyo número de servicio comience con "' + query + '".'
+          }));
+          return;
+        }
+
+        accounts.forEach(function (account) {
+          var isSelected = state.selectedAccount
+            && state.selectedAccount.serviceAccountId === account.serviceAccountId;
+
+          var card = createEl('button', {
+            className: isSelected ? 'account-card is-selected' : 'account-card',
+            attrs: {
+              type: 'button',
+              'aria-pressed': isSelected ? 'true' : 'false'
+            }
+          });
+
+          var top = createEl('div', { className: 'account-card-top' });
+          top.appendChild(createEl('span', {
+            className: 'service-number',
+            text: account.serviceNumber
+          }));
+          top.appendChild(createEl('span', {
+            className: account.active ? 'badge badge-active' : 'badge badge-inactive',
+            text: account.active ? 'Activa' : 'Inactiva'
+          }));
+
+          card.appendChild(top);
+          card.appendChild(createEl('div', {
+            className: 'customer-name',
+            text: account.customerFullName
+          }));
+          card.appendChild(createEl('p', {
+            className: 'account-address',
+            text: account.address
+          }));
+
+          var meta = createEl('div', { className: 'account-meta' });
+          var meterSpan = createEl('span', { text: 'Medidor: ' });
+          meterSpan.appendChild(createEl('span', { className: 'mono-inline', text: account.meterNumber }));
+          var tariffSpan = createEl('span', { text: 'Tarifa: ' });
+          tariffSpan.appendChild(createEl('span', { className: 'mono-inline', text: account.tariffCode }));
+          meta.appendChild(meterSpan);
+          meta.appendChild(tariffSpan);
+          card.appendChild(meta);
+
+          card.addEventListener('click', function () {
+            selectAccount(account);
+          });
+
+          resultsList.appendChild(card);
+        });
+      }
+
+      async function searchAccounts(prefix) {
+        if (state.searchController) {
+          state.searchController.abort();
+        }
+
+        if (!prefix) {
+          state.accounts = [];
+          setSearchStatus('Ingresa al menos un carácter para buscar cuentas de servicio.', false);
+          renderResults([], '');
+          return;
+        }
+
+        var controller = new AbortController();
+        state.searchController = controller;
+        setSearchStatus('Buscando cuentas para "' + prefix + '"...', false);
+
+        try {
+          var response = await fetch('/api/customers/search?q=' + encodeURIComponent(prefix), {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+            signal: controller.signal
+          });
+
+          if (!response.ok) {
+            var errMsg = await readErrorMessage(response);
+            if (response.status === 400) {
+              setSearchStatus(errMsg || 'El criterio de búsqueda no es válido.', true);
+            } else if (response.status === 404) {
+              setSearchStatus('No se encontró el servicio de búsqueda.', true);
+            } else {
+              setSearchStatus(errMsg || 'No fue posible consultar cuentas en este momento.', true);
+            }
+            return;
+          }
+
+          var data = await response.json();
+          state.accounts = Array.isArray(data) ? data : [];
+          setSearchStatus(
+            state.accounts.length === 0
+              ? 'Sin coincidencias para "' + prefix + '".'
+              : 'Mostrando ' + state.accounts.length + ' coincidencia(s) para "' + prefix + '".',
+            false
+          );
+          renderResults(state.accounts, prefix);
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            return;
+          }
+          setSearchStatus('Error de conexión al buscar cuentas. Verifica que el servidor esté disponible.', true);
+        }
+      }
+
+      function renderDetailMessage(title, message, isError) {
+        clearElement(detailZone);
+        var box = createEl('div', { className: 'detail-placeholder' });
+        box.appendChild(createEl('strong', { text: title }));
+        box.appendChild(createEl('span', { text: message }));
+        if (isError) {
+          box.appendChild(createEl('div', {
+            className: 'alert alert-error',
+            text: message
+          }));
+        }
+        detailZone.appendChild(box);
+      }
+
+      async function selectAccount(account) {
+        state.selectedAccount = account;
+        state.currentBill = null;
+        renderResults(state.accounts, serviceNumberInput.value.trim());
+        updateFlowStep('consumption');
+
+        if (state.consumptionController) {
+          state.consumptionController.abort();
+        }
+        var controller = new AbortController();
+        state.consumptionController = controller;
+
+        renderDetailMessage(
+          'Consultando consumo...',
+          'Obteniendo factura actual para el servicio ' + account.serviceNumber + '.',
+          false
+        );
+
+        try {
+          var url = '/api/billing/accounts/' + encodeURIComponent(account.serviceAccountId) + '/consumption';
+          var response = await fetch(url, {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+            signal: controller.signal
+          });
+
+          if (response.status === 404) {
+            renderConsumptionNotFound(account);
+            return;
+          }
+          if (response.status === 400) {
+            var badMsg = await readErrorMessage(response);
+            renderDetailMessage(
+              'Solicitud inválida',
+              badMsg || 'La cuenta seleccionada no tiene un identificador válido para consultar consumo.',
+              true
+            );
+            return;
+          }
+          if (!response.ok) {
+            var serverMsg = await readErrorMessage(response);
+            renderDetailMessage(
+              'No se pudo cargar el consumo',
+              serverMsg || 'Ocurrió un problema al consultar el consumo eléctrico.',
+              true
+            );
+            return;
+          }
+
+          var bill = await response.json();
+          state.currentBill = bill;
+          renderConsumptionAndPayment(account, bill);
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            return;
+          }
+          renderDetailMessage(
+            'Error de conexión',
+            'No fue posible consultar el consumo de la cuenta. Intenta seleccionarla nuevamente.',
+            true
+          );
+        }
+      }
+
+      function renderConsumptionNotFound(account) {
+        clearElement(detailZone);
+        var header = createEl('div', { className: 'detail-header' });
+        var titleWrap = createEl('div');
+        titleWrap.appendChild(createEl('h2', { text: account.customerFullName }));
+        titleWrap.appendChild(createEl('p', {
+          className: 'detail-subtitle',
+          text: 'Servicio ' + account.serviceNumber + ' · Medidor ' + account.meterNumber
+        }));
+        header.appendChild(titleWrap);
+        detailZone.appendChild(header);
+
+        detailZone.appendChild(createEl('div', {
+          className: 'alert alert-warning',
+          text: 'No se encontró consumo registrado para la cuenta de servicio ' + account.serviceNumber + '.'
+        }));
+      }
+
+      function mapBillStatus(status) {
+        if (status === 'PAID') {
+          return { label: 'Pagada', className: 'badge badge-paid' };
+        }
+        if (status === 'OVERDUE') {
+          return { label: 'Vencida', className: 'badge badge-overdue' };
+        }
+        return { label: 'Pendiente', className: 'badge badge-pending' };
+      }
+
+      function createDataItem(label, value, isMono) {
+        var item = createEl('div', { className: 'data-item' });
+        item.appendChild(createEl('dt', { text: label }));
+        item.appendChild(createEl('dd', {
+          className: isMono ? 'is-mono' : '',
+          text: value
+        }));
+        return item;
+      }
+
+      function renderConsumptionAndPayment(account, bill) {
+        clearElement(detailZone);
+
+        var header = createEl('div', { className: 'detail-header' });
+        var titleWrap = createEl('div');
+        titleWrap.appendChild(createEl('h2', { text: 'Consumo eléctrico — ' + account.customerFullName }));
+        titleWrap.appendChild(createEl('p', {
+          className: 'detail-subtitle',
+          text: 'Servicio ' + account.serviceNumber + ' · Medidor ' + account.meterNumber + ' · Tarifa ' + account.tariffCode
+        }));
+        var statusInfo = mapBillStatus(bill.status);
+        header.appendChild(titleWrap);
+        header.appendChild(createEl('span', {
+          className: statusInfo.className,
+          text: statusInfo.label + ' (' + bill.status + ')'
+        }));
+        detailZone.appendChild(header);
+
+        var layout = createEl('div', { className: 'detail-layout' });
+
+        // Left column: consumption summary
+        var consumptionCol = createEl('div');
+        var banner = createEl('div', { className: 'amount-banner' });
+        banner.appendChild(createEl('span', { className: 'amount-label', text: 'Total a pagar' }));
+        banner.appendChild(createEl('span', { className: 'amount-value', text: formatCurrency(bill.amountDue) }));
+        consumptionCol.appendChild(banner);
+
+        var dl = createEl('dl', { className: 'data-grid' });
+        dl.appendChild(createDataItem('Periodo facturado', bill.billingPeriod, true));
+        dl.appendChild(createDataItem('Inicio de periodo', formatLocalDate(bill.periodStart), true));
+        dl.appendChild(createDataItem('Fin de periodo', formatLocalDate(bill.periodEnd), true));
+        dl.appendChild(createDataItem('Fecha límite de pago', formatLocalDate(bill.dueDate), true));
+        dl.appendChild(createDataItem('Lectura anterior', formatKwh(bill.previousReadingKwh), true));
+        dl.appendChild(createDataItem('Lectura actual', formatKwh(bill.currentReadingKwh), true));
+        dl.appendChild(createDataItem('Consumo total', formatKwh(bill.consumedKwh), true));
+        dl.appendChild(createDataItem('Tarifa unitaria', formatRate(bill.tariffRate), true));
+        dl.appendChild(createDataItem('Domicilio', account.address, false));
+        consumptionCol.appendChild(dl);
+
+        // Right column: payment form
+        var paymentBox = createEl('form', {
+          className: 'payment-box',
+          attrs: { id: 'paymentForm', novalidate: 'novalidate' }
+        });
+        paymentBox.appendChild(createEl('h3', { text: 'Pagar factura con tarjeta' }));
+        paymentBox.appendChild(createEl('p', {
+          className: 'payment-note',
+          text: 'Solo se valida el número de 16 dígitos en tu navegador; únicamente enviamos marca y últimos 4 dígitos.'
+        }));
+
+        if (bill.status === 'PAID') {
+          paymentBox.appendChild(createEl('div', {
+            className: 'alert alert-info',
+            text: 'Esta factura figura como pagada en facturación. Si intentas procesarla, el sistema protegerá contra doble cobro.'
+          }));
+        }
+
+        var cardLabel = createEl('label', {
+          className: 'field-label',
+          text: 'Número de tarjeta (16 dígitos)',
+          attrs: { for: 'cardNumberInput' }
+        });
+        var cardInput = createEl('input', {
+          className: 'text-input',
+          attrs: {
+            id: 'cardNumberInput',
+            type: 'text',
+            inputmode: 'numeric',
+            autocomplete: 'off',
+            maxlength: '19',
+            placeholder: '0000 0000 0000 0000',
+            'aria-describedby': 'cardValidation'
+          }
+        });
+
+        var metaRow = createEl('div', { className: 'card-meta-row' });
+        var digitsCounter = createEl('span', { text: '0/16 dígitos' });
+        var cardPreview = createEl('span', { className: 'card-preview', text: 'Marca: —' });
+        metaRow.appendChild(digitsCounter);
+        metaRow.appendChild(cardPreview);
+
+        var validationMsg = createEl('p', {
+          className: 'card-validation',
+          text: 'Ingresa los 16 dígitos para validar mediante Luhn.',
+          attrs: { id: 'cardValidation', role: 'status' }
+        });
+
+        var paymentAlert = createEl('div', {
+          attrs: { id: 'paymentAlert', role: 'alert', hidden: 'hidden' }
+        });
+
+        var payButton = createEl('button', {
+          className: 'btn btn-primary',
+          text: 'Pagar ' + formatCurrency(bill.amountDue),
+          attrs: { id: 'payButton', type: 'submit', disabled: 'disabled' }
+        });
+
+        paymentBox.appendChild(cardLabel);
+        paymentBox.appendChild(cardInput);
+        paymentBox.appendChild(metaRow);
+        paymentBox.appendChild(validationMsg);
+        paymentBox.appendChild(paymentAlert);
+        paymentBox.appendChild(payButton);
+
+        function refreshCardState() {
+          var formatted = formatCardDisplay(cardInput.value);
+          if (cardInput.value !== formatted) {
+            cardInput.value = formatted;
+          }
+          var check = validateCardNumber(cardInput.value);
+          digitsCounter.textContent = check.digitsCount + '/16 dígitos';
+          cardPreview.textContent = check.cardBrand
+            ? check.cardBrand + (check.cardLast4 ? ' **** ' + check.cardLast4 : '')
+            : 'Marca: —';
+
+          validationMsg.textContent = check.reason;
+          if (check.digitsCount === 0) {
+            validationMsg.className = 'card-validation';
+          } else {
+            validationMsg.className = check.valid
+              ? 'card-validation is-valid'
+              : 'card-validation is-invalid';
+          }
+          payButton.disabled = !check.valid || state.isSubmitting;
+        }
+
+        cardInput.addEventListener('input', refreshCardState);
+
+        paymentBox.addEventListener('submit', function (event) {
+          event.preventDefault();
+          submitPayment(account, bill, cardInput, payButton, paymentAlert);
+        });
+
+        layout.appendChild(consumptionCol);
+        layout.appendChild(paymentBox);
+        detailZone.appendChild(layout);
+      }
+
+      function showPaymentAlert(container, kind, message) {
+        container.textContent = message;
+        container.className = kind === 'warning' ? 'alert alert-warning' : 'alert alert-error';
+        container.hidden = false;
+      }
+
+      async function readErrorMessage(response) {
+        try {
+          var contentType = response.headers.get('content-type') || '';
+          if (contentType.indexOf('application/json') !== -1) {
+            var body = await response.json();
+            if (body && typeof body.message === 'string' && body.message.trim()) {
+              return body.message.trim();
+            }
+          }
+          var text = await response.text();
+          return text && text.trim() ? text.trim() : '';
+        } catch (_err) {
+          return '';
+        }
+      }
+
+      async function submitPayment(account, bill, cardInput, payButton, paymentAlert) {
+        if (state.isSubmitting) {
+          return;
+        }
+
+        var check = validateCardNumber(cardInput.value);
+        if (!check.valid) {
+          showPaymentAlert(paymentAlert, 'error', check.reason);
+          return;
+        }
+
+        var payload = buildPaymentPayload(account, bill, check.cardBrand, check.cardLast4);
+
+        state.isSubmitting = true;
+        payButton.disabled = true;
+        payButton.textContent = 'Procesando pago...';
+        paymentAlert.hidden = true;
+
+        try {
+          var response = await fetch('/api/payments', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (response.status === 201) {
+            cardInput.value = '';
+            var receipt = await response.json();
+            renderReceipt(receipt);
+            return;
+          }
+
+          if (response.status === 409) {
+            var conflictDetail = await readErrorMessage(response);
+            showPaymentAlert(
+              paymentAlert,
+              'warning',
+              conflictDetail
+                ? 'Esta factura ya fue pagada (' + conflictDetail + ').'
+                : 'Esta factura ya fue pagada.'
+            );
+            return;
+          }
+
+          if (response.status === 400) {
+            var badDetail = await readErrorMessage(response);
+            showPaymentAlert(
+              paymentAlert,
+              'error',
+              badDetail
+                ? 'Los datos del pago no son válidos: ' + badDetail
+                : 'Los datos enviados para el pago no son válidos. Revisa la información e intenta de nuevo.'
+            );
+            return;
+          }
+
+          if (response.status === 404) {
+            showPaymentAlert(
+              paymentAlert,
+              'error',
+              'No se encontró la factura o el servicio solicitado para registrar el pago.'
+            );
+            return;
+          }
+
+          var genericDetail = await readErrorMessage(response);
+          showPaymentAlert(
+            paymentAlert,
+            'error',
+            genericDetail || 'No fue posible completar el pago en este momento. Intenta nuevamente.'
+          );
+        } catch (_err) {
+          showPaymentAlert(
+            paymentAlert,
+            'error',
+            'Error de conexión al enviar el pago. Verifica tu conexión e intenta de nuevo.'
+          );
+        } finally {
+          state.isSubmitting = false;
+          if (document.body.contains(payButton)) {
+            payButton.textContent = 'Pagar ' + formatCurrency(bill.amountDue);
+            var latestCheck = validateCardNumber(cardInput.value);
+            payButton.disabled = !latestCheck.valid;
+          }
+        }
+      }
+
+      function renderReceipt(receipt) {
+        updateFlowStep('receipt');
+        clearElement(detailZone);
+
+        var banner = createEl('div', { className: 'receipt-banner' });
+        var bannerTitle = createEl('div', { className: 'receipt-banner-title' });
+
+        var checkIcon = createEl('span', { attrs: { 'aria-hidden': 'true' } });
+        checkIcon.insertAdjacentHTML(
+          'beforeend',
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9 12l2 2 4-4"></path></svg>'
+        );
+
+        var titleText = createEl('div');
+        titleText.appendChild(createEl('h2', { text: 'Recibo de Pago' }));
+        titleText.appendChild(createEl('p', { text: 'Pago autorizado y registrado correctamente.' }));
+
+        bannerTitle.appendChild(checkIcon);
+        bannerTitle.appendChild(titleText);
+
+        var amountBox = createEl('div');
+        amountBox.appendChild(createEl('span', {
+          className: 'amount-value',
+          text: formatCurrency(receipt.amountPaid)
+        }));
+
+        banner.appendChild(bannerTitle);
+        banner.appendChild(amountBox);
+        detailZone.appendChild(banner);
+
+        var dl = createEl('dl', { className: 'data-grid' });
+        dl.appendChild(createDataItem('Folio del recibo', receipt.receiptFolio, true));
+        dl.appendChild(createDataItem('Código de autorización', receipt.authorizationCode, true));
+        dl.appendChild(createDataItem('Cliente', receipt.customerName, false));
+        dl.appendChild(createDataItem('Número de servicio', receipt.serviceNumber, true));
+        dl.appendChild(createDataItem('Periodo facturado', receipt.billingPeriod, true));
+        dl.appendChild(createDataItem('Consumo facturado', formatKwh(receipt.consumedKwh), true));
+        dl.appendChild(createDataItem('Monto pagado', formatCurrency(receipt.amountPaid), true));
+        dl.appendChild(createDataItem('Tarjeta', receipt.cardBrand + ' **** ' + receipt.cardLast4, true));
+        dl.appendChild(createDataItem('Fecha de emisión', formatIssuedAt(receipt.issuedAt), true));
+        detailZone.appendChild(dl);
+
+        var actions = createEl('div', { className: 'receipt-actions' });
+        var printBtn = createEl('button', {
+          className: 'btn btn-secondary',
+          text: 'Imprimir comprobante',
+          attrs: { type: 'button' }
+        });
+        printBtn.addEventListener('click', function () {
+          window.print();
+        });
+
+        var newSearchBtn = createEl('button', {
+          className: 'btn btn-secondary',
+          text: 'Realizar otro pago',
+          attrs: { type: 'button' }
+        });
+        newSearchBtn.addEventListener('click', function () {
+          state.selectedAccount = null;
+          state.currentBill = null;
+          updateFlowStep('search');
+          renderResults(state.accounts, serviceNumberInput.value.trim());
+          renderDetailMessage(
+            'Selecciona una cuenta de servicio',
+            'El detalle del consumo eléctrico, el formulario de pago y tu recibo aparecerán en esta sección.',
+            false
+          );
+          serviceNumberInput.focus();
+        });
+
+        actions.appendChild(printBtn);
+        actions.appendChild(newSearchBtn);
+        detailZone.appendChild(actions);
+      }
+
+      serviceNumberInput.addEventListener('input', function () {
+        var query = serviceNumberInput.value.trim();
+        if (state.searchTimer !== null) {
+          clearTimeout(state.searchTimer);
+        }
+        state.searchTimer = setTimeout(function () {
+          searchAccounts(query);
+        }, SEARCH_DEBOUNCE_MS);
+      });
+    })();
+  </script>
+</body>
+</html>
