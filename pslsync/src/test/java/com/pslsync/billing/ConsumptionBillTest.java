@@ -58,4 +58,21 @@ class ConsumptionBillTest {
 
 		assertThat(factura.esPagableCon(serviceAccountId, new BigDecimal("500.00"))).isFalse();
 	}
+
+	@Test
+	void noEsPagableCuandoServiceAccountIdEsNull() {
+		UUID serviceAccountId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+		ConsumptionBill factura = crearFactura(serviceAccountId, BillStatus.PENDING, new BigDecimal("689.00"));
+
+		assertThat(factura.esPagableCon(null, new BigDecimal("689.00"))).isFalse();
+	}
+
+	@Test
+	void noEsPagableCuandoServiceAccountIdEsDistintoAlDeLaFactura() {
+		UUID serviceAccountId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+		UUID otraCuentaId = UUID.fromString("22222222-2222-2222-2222-222222222222");
+		ConsumptionBill factura = crearFactura(serviceAccountId, BillStatus.PENDING, new BigDecimal("689.00"));
+
+		assertThat(factura.esPagableCon(otraCuentaId, new BigDecimal("689.00"))).isFalse();
+	}
 }

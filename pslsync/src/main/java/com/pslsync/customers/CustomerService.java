@@ -1,6 +1,7 @@
 package com.pslsync.customers;
 
 import java.util.List;
+import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,31 @@ public class CustomerService {
 		}
 		return serviceAccountRepository
 			.findByServiceNumberStartingWithOrderByServiceNumberAsc(query.trim(), PageRequest.of(0, 15))
+			.stream()
+			.map(CustomerService::toSummary)
+			.toList();
+	}
+
+	/**
+	 * Lista todas las cuentas de servicio asociadas a un cliente en una transacción de solo lectura.
+	 * <p>
+	 * Invariantes de negocio:
+	 * <ul>
+	 *   <li>Si {@code customerId} es {@code null}, devuelve una lista vacía sin ejecutar consultas a base de datos.</li>
+	 *   <li>Si el cliente no existe o no tiene cuentas asociadas, devuelve una lista vacía.</li>
+	 * </ul>
+	 *
+	 * @param customerId identificador único del cliente titular
+	 * @return lista de {@link ServiceAccountSummary} pertenecientes al cliente, o lista vacía si {@code customerId}
+	 *         es {@code null} o no tiene cuentas asociadas
+	 */
+	@Transactional(readOnly = true)
+	public List<ServiceAccountSummary> listarCuentasPorCliente(UUID customerId) {
+		if (customerId == null) {
+			return List.of();
+		}
+		return serviceAccountRepository
+			.findByCustomerId(customerId)
 			.stream()
 			.map(CustomerService::toSummary)
 			.toList();

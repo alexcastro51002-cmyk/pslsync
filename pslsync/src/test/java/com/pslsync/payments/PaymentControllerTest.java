@@ -1,6 +1,7 @@
 package com.pslsync.payments;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -16,14 +17,20 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(PaymentController.class)
@@ -35,6 +42,9 @@ class PaymentControllerTest {
 
 	@Autowired
 	private ObjectMapper objectMapper;
+
+	@Autowired
+	private PaymentController paymentController;
 
 	@MockitoBean
 	private PaymentService paymentService;
@@ -256,5 +266,96 @@ class PaymentControllerTest {
 			.andExpect(status().isNotFound());
 
 		verify(paymentService).consultarReciboPorFolio("REC-NO-EXISTE");
+	}
+
+	@Test
+	void crearPagoConRequestNullDevuelve400() throws Exception {
+		mockMvc.perform(post("/api/payments")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("null"))
+			.andExpect(status().isBadRequest());
+
+		assertThatThrownBy(() -> paymentController.crearPago(null))
+			.isInstanceOf(ResponseStatusException.class)
+			.extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+			.isEqualTo(HttpStatus.BAD_REQUEST);
+
+		verifyNoInteractions(paymentService);
+	}
+
+	@ParameterizedTest(name = "crearPago rechaza solicitud con {0}")
+	@MethodSource("solicitudesInvalidas")
+	void crearPagoConCampoInvalidoDevuelve400(String descripcion, CreatePaymentRequest invalidRequest) throws Exception {
+		mockMvc.perform(post("/api/payments")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(invalidRequest)))
+			.andExpect(status().isBadRequest());
+
+		verifyNoInteractions(paymentService);
+	}
+
+	private static Stream<Arguments> solicitudesInvalidas() {
+		CreatePaymentRequest base = solicitudValida();
+		return Stream.of(
+			Arguments.of("serviceAccountId null", new CreatePaymentRequest(
+				base.billId(), null, base.amountPaid(), base.cardLast4(), base.cardBrand(),
+				base.customerName(), base.serviceNumber(), base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("amountPaid null", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), null, base.cardLast4(), base.cardBrand(),
+				base.customerName(), base.serviceNumber(), base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("cardLast4 null", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), null, base.cardBrand(),
+				base.customerName(), base.serviceNumber(), base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("cardLast4 no numérico", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), "12AB", base.cardBrand(),
+				base.customerName(), base.serviceNumber(), base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("cardLast4 con longitud inválida", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), "123", base.cardBrand(),
+				base.customerName(), base.serviceNumber(), base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("cardBrand null", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), null,
+				base.customerName(), base.serviceNumber(), base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("cardBrand en blanco", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), "   ",
+				base.customerName(), base.serviceNumber(), base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("customerName null", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), base.cardBrand(),
+				null, base.serviceNumber(), base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("customerName en blanco", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), base.cardBrand(),
+				"   ", base.serviceNumber(), base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("serviceNumber null", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), base.cardBrand(),
+				base.customerName(), null, base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("serviceNumber en blanco", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), base.cardBrand(),
+				base.customerName(), "   ", base.billingPeriod(), base.consumedKwh())),
+			Arguments.of("billingPeriod null", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), base.cardBrand(),
+				base.customerName(), base.serviceNumber(), null, base.consumedKwh())),
+			Arguments.of("billingPeriod en blanco", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), base.cardBrand(),
+				base.customerName(), base.serviceNumber(), "   ", base.consumedKwh())),
+			Arguments.of("consumedKwh null", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), base.cardBrand(),
+				base.customerName(), base.serviceNumber(), base.billingPeriod(), null)),
+			Arguments.of("consumedKwh negativo", new CreatePaymentRequest(
+				base.billId(), base.serviceAccountId(), base.amountPaid(), base.cardLast4(), base.cardBrand(),
+				base.customerName(), base.serviceNumber(), base.billingPeriod(), new BigDecimal("-1.00")))
+		);
+	}
+
+	private static CreatePaymentRequest solicitudValida() {
+		return new CreatePaymentRequest(
+			UUID.randomUUID(),
+			UUID.randomUUID(),
+			new BigDecimal("689.00"),
+			"4242",
+			"VISA",
+			"Ana López",
+			"408120001901",
+			"2026-10",
+			new BigDecimal("265.00")
+		);
 	}
 }
