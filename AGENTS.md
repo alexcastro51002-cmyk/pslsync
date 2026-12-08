@@ -18,3 +18,9 @@
 - Ejecutar `cd pslsync && ./mvnw verify` antes de terminar.
 - Preguntar antes de agregar dependencias en `pom.xml`.
 - Escribir JavaDoc en español en tipos públicos.
+
+## Ramas
+- `main` (producción) y `develop` (integración): prohibido trabajar o commitear directo.
+- Desde `develop` nacen `feature/*`, `bugfix/*`, `chore/*` y `refactor/*`; regresan a `develop` por PR.
+- Desde `main` nace `hotfix/*`; regresa por PR a `main` y `develop`.
+- Validar siempre con `cd pslsync && ./mvnw verify` antes de terminar.
